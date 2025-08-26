@@ -117,17 +117,26 @@ const KnightmareGame = () => {
           }));
         }
       } else {
-        console.error('Canvas not found or GameEngine already exists');
+        console.log('Canvas check:', {
+          canvasExists: !!canvasRef.current,
+          gameEngineExists: !!gameEngineRef.current
+        });
         if (!canvasRef.current) {
           console.error('canvasRef.current is null');
         }
         if (gameEngineRef.current) {
-          console.error('gameEngineRef.current already exists');
+          console.log('gameEngineRef.current already exists (React StrictMode?)');
         }
       }
-    }, 100);
+    }, 200); // Increased delay
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      // Cleanup on unmount
+      if (gameEngineRef.current) {
+        gameEngineRef.current.stop();
+      }
+    };
   }, [initializeGame]);
 
   // Handle keyboard input
