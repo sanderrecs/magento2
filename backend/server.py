@@ -84,6 +84,97 @@ async def get_status_checks():
     status_checks = await db.status_checks.find().to_list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
 
+# Knightmare Game API Routes
+
+@api_router.post("/game/save", response_model=GameSave)
+async def save_game(save_request: GameSaveCreate):
+    """Save or update a game save"""
+    try:
+        # Check if save already exists for this player
+        existing_save = await db.game_saves.find_one({"player_name": save_request.player_name})
+        
+        if existing_save:
+            # Update existing save
+            update_data = {
+                "save_data": save_request.save_data,
+                "level": save_request.level,
+                "updated_at": datetime.utcnow()
+            }
+            await db.game_saves.update_one(
+                {"player_name": save_request.player_name},
+                {"$set": update_data}
+            )
+            
+            updated_save = await db.game_saves.find_one({"player_name": save_request.player_name})
+            return GameSave(**updated_save)
+        else:
+            # Create new save
+            save_dict = save_request.dict()
+            save_obj = GameSave(**save_dict)
+            await db.game_saves.insert_one(save_obj.dict())
+            return save_obj
+            
+    except Exception as e:
+        logger.error(f"Error saving game: {e}")
+        raise HTTPException(status_code=500, detail="Failed to save game")
+
+@api_router.get("/game/load/{player_name}", response_model=GameSave)
+async def load_game(player_name: str):
+    """Load a game save for a specific player"""
+    try:
+        save_data = await db.game_saves.find_one({"player_name": player_name})
+        if not save_data:
+            raise HTTPException(status_code=404, detail="Save game not found")
+        
+        return GameSave(**save_data)
+    except Exception as e:
+        logger.error(f"Error loading game: {e}")
+        raise HTTPException(status_code=500, detail="Failed to load game")
+
+@api_router.get("/game/saves", response_model=List[GameSave])
+async def list_saves():
+    """List all game saves"""
+    try:
+        saves = await db.game_saves.find().to_list(100)
+        return [GameSave(**save) for save in saves]
+    except Exception as e:
+        logger.error(f"Error listing saves: {e}")
+        raise HTTPException(status_code=500, detail="Failed to list saves")
+
+@api_router.delete("/game/save/{player_name}")
+async def delete_save(player_name: str):
+    """Delete a game save"""
+    try:
+        result = await db.game_saves.delete_one({"player_name": player_name})
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Save game not found")
+        
+        return {"message": f"Save game for {player_name} deleted successfully"}
+    except Exception as e:
+        logger.error(f"Error deleting save: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete save")
+
+@api_router.post("/game/leaderboard", response_model=Leaderboard)
+async def submit_score(entry: LeaderboardEntry):
+    """Submit a score to the leaderboard"""
+    try:
+        leaderboard_entry = Leaderboard(**entry.dict())
+        await db.leaderboard.insert_one(leaderboard_entry.dict())
+        return leaderboard_entry
+    except Exception as e:
+        logger.error(f"Error submitting score: {e}")
+        raise HTTPException(status_code=500, detail="Failed to submit score")
+
+@api_router.get("/game/leaderboard", response_model=List[Leaderboard])
+async def get_leaderboard(limit: int = 10):
+    """Get the top scores from the leaderboard"""
+    try:
+        scores = await db.leaderboard.find().sort("score", -1).limit(limit).to_list(limit)
+        return [Leaderboard(**score) for score in scores]
+    except Exception as e:
+        logger.error(f"Error getting leaderboard: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get leaderboard")
+
 # Include the router in the main app
 app.include_router(api_router)
 
