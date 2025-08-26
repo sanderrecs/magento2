@@ -5,9 +5,48 @@ class AudioManager {
     this.musicVolume = 0.5;
     this.sfxVolume = 0.7;
     this.initialized = false;
+    this.userInteracted = false;
+  }
+
+  async initialize() {
+    // Always return true so game can continue
+    this.initialized = true;
+    console.log('Audio manager initialized (will enable on first user interaction)');
+    return true;
+  }
+
+  enableAudioOnInteraction() {
+    if (!this.userInteracted) {
+      try {
+        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        this.userInteracted = true;
+        console.log('Audio context enabled after user interaction');
+      } catch (error) {
+        console.warn('Could not enable audio:', error);
+      }
+    }
+  }
+
+  playSound(soundName) {
+    // Enable audio on first interaction
+    this.enableAudioOnInteraction();
     
-    // Sound definitions - using Web Audio API for retro sounds
-    this.soundDefinitions = {
+    if (!this.audioContext || this.audioContext.state !== 'running') {
+      // Audio not available, just log
+      console.log(`Would play sound: ${soundName}`);
+      return;
+    }
+
+    // Play actual sound if available
+    try {
+      this.createAndPlaySound(this.getSoundDefinition(soundName));
+    } catch (error) {
+      console.warn(`Failed to play sound '${soundName}':`, error);
+    }
+  }
+
+  getSoundDefinition(soundName) {
+    const soundDefinitions = {
       step: { frequency: 200, duration: 0.1, type: 'noise' },
       bump: { frequency: 100, duration: 0.2, type: 'square' },
       unlock: { frequency: 800, duration: 0.3, type: 'sine' },
@@ -16,44 +55,14 @@ class AudioManager {
       damage: { frequency: 80, duration: 0.3, type: 'square' },
       victory: { frequency: 400, duration: 0.8, type: 'sine' },
       spell: { frequency: 1000, duration: 0.5, type: 'triangle' },
-      levelup: { frequency: 523, duration: 1.0, type: 'sine' } // C note
+      levelup: { frequency: 523, duration: 1.0, type: 'sine' }
     };
-  }
-
-  async initialize() {
-    try {
-      // Create audio context - but don't worry if it fails
-      this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      
-      // Don't wait for audio context to resume - just mark as initialized
-      this.initialized = true;
-      console.log('Audio manager initialized (audio context may need user interaction)');
-      return true;
-    } catch (error) {
-      console.warn('Failed to initialize audio (this is okay):', error);
-      // Still mark as initialized so game can continue
-      this.initialized = true;
-      return true;
-    }
-  }
-
-  playSound(soundName) {
-    if (!this.initialized || !this.audioContext) return;
-    
-    const soundDef = this.soundDefinitions[soundName];
-    if (!soundDef) {
-      console.warn(`Sound '${soundName}' not found`);
-      return;
-    }
-    
-    try {
-      this.createAndPlaySound(soundDef);
-    } catch (error) {
-      console.warn(`Failed to play sound '${soundName}':`, error);
-    }
+    return soundDefinitions[soundName] || { frequency: 440, duration: 0.2, type: 'sine' };
   }
 
   createAndPlaySound(soundDef) {
+    if (!this.audioContext) return;
+    
     const now = this.audioContext.currentTime;
     const { frequency, duration, type } = soundDef;
     
@@ -62,15 +71,13 @@ class AudioManager {
     const gainNode = this.audioContext.createGain();
     
     // Configure oscillator
-    oscillator.type = type;
+    oscillator.type = type === 'noise' ? 'white' : type;
     oscillator.frequency.setValueAtTime(frequency, now);
     
-    // Create envelope (attack, decay, sustain, release)
+    // Create envelope
     gainNode.gain.setValueAtTime(0, now);
-    gainNode.gain.linearRampToValueAtTime(this.sfxVolume * 0.3, now + 0.01); // Attack
-    gainNode.gain.exponentialRampToValueAtTime(this.sfxVolume * 0.1, now + duration * 0.3); // Decay
-    gainNode.gain.setValueAtTime(this.sfxVolume * 0.1, now + duration * 0.7); // Sustain
-    gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration); // Release
+    gainNode.gain.linearRampToValueAtTime(this.sfxVolume * 0.3, now + 0.01);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration);
     
     // Connect nodes
     oscillator.connect(gainNode);
@@ -82,14 +89,11 @@ class AudioManager {
   }
 
   playMusic(musicName) {
-    // TODO: Implement background music
-    // For now, just log the request
-    console.log(`Playing music: ${musicName}`);
+    console.log(`Would play music: ${musicName}`);
   }
 
   stopMusic() {
-    // TODO: Implement music stopping
-    console.log('Stopping music');
+    console.log('Would stop music');
   }
 
   setMusicVolume(volume) {
@@ -101,86 +105,19 @@ class AudioManager {
   }
 
   update(deltaTime) {
-    // Handle any ongoing audio updates
-    // For now, this is empty but can be used for fading effects, etc.
+    // Nothing to update
   }
 
-  // Create specific sound effects
-  playFootstep() {
-    this.playSound('step');
-  }
+  // Convenience methods
+  playFootstep() { this.playSound('step'); }
+  playDoorOpen() { this.playSound('unlock'); }
+  playItemPickup() { this.playSound('item'); }
+  playCombatStart() { this.playSound('combat'); }
+  playDamage() { this.playSound('damage'); }
+  playVictory() { this.playSound('victory'); }
+  playSpellCast() { this.playSound('spell'); }
+  playLevelUp() { this.playSound('levelup'); }
 
-  playDoorOpen() {
-    this.playSound('unlock');
-  }
-
-  playItemPickup() {
-    this.playSound('item');
-  }
-
-  playCombatStart() {
-    this.playSound('combat');
-  }
-
-  playDamage() {
-    this.playSound('damage');
-  }
-
-  playVictory() {
-    this.playSound('victory');
-  }
-
-  playSpellCast() {
-    this.playSound('spell');
-  }
-
-  playLevelUp() {
-    this.playSound('levelup');
-  }
-
-  // Advanced sound effects using multiple tones
-  playComplexSound(soundName) {
-    switch (soundName) {
-      case 'teleport':
-        // Play a series of ascending tones
-        [400, 500, 600, 800].forEach((freq, index) => {
-          setTimeout(() => {
-            this.createAndPlaySound({ frequency: freq, duration: 0.2, type: 'sine' });
-          }, index * 50);
-        });
-        break;
-        
-      case 'magic_charge':
-        // Play a growing tone
-        const chargeDuration = 1.0;
-        const chargeOsc = this.audioContext.createOscillator();
-        const chargeGain = this.audioContext.createGain();
-        const now = this.audioContext.currentTime;
-        
-        chargeOsc.type = 'triangle';
-        chargeOsc.frequency.setValueAtTime(200, now);
-        chargeOsc.frequency.exponentialRampToValueAtTime(800, now + chargeDuration);
-        
-        chargeGain.gain.setValueAtTime(0, now);
-        chargeGain.gain.linearRampToValueAtTime(this.sfxVolume * 0.3, now + chargeDuration);
-        
-        chargeOsc.connect(chargeGain);
-        chargeGain.connect(this.audioContext.destination);
-        
-        chargeOsc.start(now);
-        chargeOsc.stop(now + chargeDuration);
-        break;
-    }
-  }
-
-  // Enable audio interaction (required for mobile browsers)
-  enableAudio() {
-    if (this.audioContext && this.audioContext.state === 'suspended') {
-      this.audioContext.resume();
-    }
-  }
-
-  // Cleanup
   destroy() {
     if (this.audioContext) {
       this.audioContext.close();
