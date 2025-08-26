@@ -33,8 +33,19 @@ const KnightmareGame = () => {
   // Initialize game engine
   useEffect(() => {
     if (canvasRef.current && !gameEngineRef.current) {
-      gameEngineRef.current = new GameEngine(canvasRef.current);
-      initializeGame();
+      console.log('Canvas found, initializing GameEngine...');
+      try {
+        gameEngineRef.current = new GameEngine(canvasRef.current);
+        console.log('GameEngine created successfully');
+        initializeGame();
+      } catch (error) {
+        console.error('Failed to create GameEngine:', error);
+        setGameState(prev => ({
+          ...prev,
+          loading: false,
+          ui: { ...prev.ui, message: `Failed to create game engine: ${error.message}` }
+        }));
+      }
     }
   }, []);
 
