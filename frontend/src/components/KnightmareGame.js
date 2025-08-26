@@ -40,6 +40,16 @@ const KnightmareGame = () => {
 
   const initializeGame = async () => {
     try {
+      // Set a timeout to prevent infinite loading
+      const initTimeout = setTimeout(() => {
+        console.error('Game initialization timeout');
+        setGameState(prev => ({
+          ...prev,
+          loading: false,
+          ui: { ...prev.ui, message: 'Game initialization timed out. Please refresh the page.' }
+        }));
+      }, 10000); // 10 second timeout
+
       // Simulate loading with progress updates
       const loadingSteps = [
         { step: 'Initializing game engine...', progress: 20 },
@@ -73,6 +83,9 @@ const KnightmareGame = () => {
         setGameState(prev => ({ ...prev, ...newState }));
       };
 
+      // Clear timeout since initialization succeeded
+      clearTimeout(initTimeout);
+
       // Mark loading as complete
       setGameState(prev => ({
         ...prev,
@@ -85,7 +98,7 @@ const KnightmareGame = () => {
       setGameState(prev => ({
         ...prev,
         loading: false,
-        ui: { ...prev.ui, message: 'Error loading game. Please refresh.' }
+        ui: { ...prev.ui, message: `Error loading game: ${error.message}. Please refresh the page.` }
       }));
     }
   };
