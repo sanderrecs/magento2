@@ -22,20 +22,18 @@ class AudioManager {
 
   async initialize() {
     try {
-      // Create audio context
+      // Create audio context - but don't worry if it fails
       this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
       
-      // Resume audio context if suspended (for mobile browsers)
-      if (this.audioContext.state === 'suspended') {
-        await this.audioContext.resume();
-      }
-      
+      // Don't wait for audio context to resume - just mark as initialized
       this.initialized = true;
-      console.log('Audio manager initialized');
+      console.log('Audio manager initialized (audio context may need user interaction)');
       return true;
     } catch (error) {
-      console.warn('Failed to initialize audio:', error);
-      return false;
+      console.warn('Failed to initialize audio (this is okay):', error);
+      // Still mark as initialized so game can continue
+      this.initialized = true;
+      return true;
     }
   }
 
