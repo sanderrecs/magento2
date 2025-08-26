@@ -33,16 +33,6 @@ const KnightmareGame = () => {
   const initializeGame = useCallback(async () => {
     console.log('Starting game initialization...');
     try {
-      // Set a timeout to prevent infinite loading
-      const initTimeout = setTimeout(() => {
-        console.error('Game initialization timeout');
-        setGameState(prev => ({
-          ...prev,
-          loading: false,
-          ui: { ...prev.ui, message: 'Game initialization timed out. Please refresh the page.' }
-        }));
-      }, 10000); // 10 second timeout
-
       // Simulate loading with progress updates
       const loadingSteps = [
         { step: 'Initializing game engine...', progress: 20 },
@@ -60,7 +50,7 @@ const KnightmareGame = () => {
           loadingProgress: progress,
           ui: { ...prev.ui, message: step }
         }));
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise(resolve => setTimeout(resolve, 800));
       }
 
       console.log('Loading steps completed, initializing GameEngine...');
@@ -88,9 +78,6 @@ const KnightmareGame = () => {
         setGameState(prev => ({ ...prev, ...newState }));
       };
 
-      // Clear timeout since initialization succeeded
-      clearTimeout(initTimeout);
-
       console.log('Game initialization completed successfully!');
       // Mark loading as complete
       setGameState(prev => ({
@@ -107,7 +94,7 @@ const KnightmareGame = () => {
         ui: { ...prev.ui, message: `Error loading game: ${error.message}. Please refresh the page.` }
       }));
     }
-  };
+  }, []);
 
   // Handle keyboard input
   const handleKeyPress = useCallback((event) => {
