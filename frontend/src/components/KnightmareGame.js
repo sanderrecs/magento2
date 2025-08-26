@@ -59,7 +59,11 @@ const KnightmareGame = () => {
       }
 
       // Initialize the game engine
-      await gameEngineRef.current.initialize();
+      const initSuccess = await gameEngineRef.current.initialize();
+      
+      if (!initSuccess) {
+        throw new Error('Failed to initialize game engine');
+      }
       
       // Start the game loop
       gameEngineRef.current.start();
