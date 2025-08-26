@@ -35,6 +35,38 @@ class StatusCheck(BaseModel):
 class StatusCheckCreate(BaseModel):
     client_name: str
 
+# Knightmare Game Models
+class GameSave(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    player_name: str
+    save_data: dict
+    level: int
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class GameSaveCreate(BaseModel):
+    player_name: str
+    save_data: dict
+    level: int
+
+class GameSaveUpdate(BaseModel):
+    save_data: dict
+    level: int
+
+class Leaderboard(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    player_name: str
+    score: int
+    level_reached: int
+    completion_time: int  # in seconds
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class LeaderboardEntry(BaseModel):
+    player_name: str
+    score: int
+    level_reached: int
+    completion_time: int
+
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():
