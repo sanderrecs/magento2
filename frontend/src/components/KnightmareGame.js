@@ -50,6 +50,7 @@ const KnightmareGame = () => {
   }, []);
 
   const initializeGame = async () => {
+    console.log('Starting game initialization...');
     try {
       // Set a timeout to prevent infinite loading
       const initTimeout = setTimeout(() => {
@@ -70,7 +71,9 @@ const KnightmareGame = () => {
         { step: 'Ready to play!', progress: 100 }
       ];
 
+      console.log('Starting loading steps...');
       for (const { step, progress } of loadingSteps) {
+        console.log(`Loading step: ${step} (${progress}%)`);
         setGameState(prev => ({
           ...prev,
           loadingProgress: progress,
@@ -79,24 +82,35 @@ const KnightmareGame = () => {
         await new Promise(resolve => setTimeout(resolve, 500));
       }
 
+      console.log('Loading steps completed, initializing GameEngine...');
+      
+      // Check if gameEngine is available
+      if (!gameEngineRef.current) {
+        throw new Error('GameEngine not created');
+      }
+
       // Initialize the game engine
       const initSuccess = await gameEngineRef.current.initialize();
+      console.log('GameEngine initialize returned:', initSuccess);
       
       if (!initSuccess) {
         throw new Error('Failed to initialize game engine');
       }
       
+      console.log('Starting game loop...');
       // Start the game loop
       gameEngineRef.current.start();
       
       // Set up game state listener
       gameEngineRef.current.onStateChange = (newState) => {
+        console.log('Game state changed:', newState);
         setGameState(prev => ({ ...prev, ...newState }));
       };
 
       // Clear timeout since initialization succeeded
       clearTimeout(initTimeout);
 
+      console.log('Game initialization completed successfully!');
       // Mark loading as complete
       setGameState(prev => ({
         ...prev,
