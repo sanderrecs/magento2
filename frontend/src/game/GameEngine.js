@@ -6,7 +6,17 @@ import AudioManager from './AudioManager';
 class GameEngine {
   constructor(canvas) {
     this.canvas = canvas;
+    
+    if (!canvas) {
+      throw new Error('Canvas element is required');
+    }
+    
     this.ctx = canvas.getContext('2d');
+    
+    if (!this.ctx) {
+      throw new Error('Failed to get 2D rendering context');
+    }
+    
     this.renderer = new Renderer(this.ctx);
     this.dungeonGenerator = new DungeonGenerator();
     this.player = new Player();
