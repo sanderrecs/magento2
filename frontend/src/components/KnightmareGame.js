@@ -178,7 +178,7 @@ const KnightmareGame = () => {
 
   return (
     <div className="knightmare-container">
-      {gameState.loading ? (
+      {gameState.loading && (
         <div className="loading-screen">
           <h1 className="loading-title">KNIGHTMARE</h1>
           <p className="loading-text">{gameState.ui.message}</p>
@@ -189,41 +189,32 @@ const KnightmareGame = () => {
             />
           </div>
         </div>
-      ) : (
-        <>
-          <header className="game-header">
-            <h1 className="game-title">KNIGHTMARE</h1>
-          </header>
-          
-          <main className="game-main">
-            <div className="game-canvas-container">
-              <canvas 
-                ref={canvasRef}
-                className="game-canvas"
-                width={800}
-                height={600}
-              />
-            </div>
-            
-            <aside className="game-ui">
-              <PlayerStats player={gameState.player} />
-              <GameControls 
-                onAction={(action) => gameEngineRef.current?.handleInput(action)}
-                message={gameState.ui.message}
-              />
-            </aside>
-          </main>
-        </>
       )}
       
-      {/* Hidden canvas for initialization */}
-      <canvas 
-        ref={canvasRef}
-        className="game-canvas"
-        width={800}
-        height={600}
-        style={{ display: gameState.loading ? 'none' : 'block' }}
-      />
+      {!gameState.loading && (
+        <header className="game-header">
+          <h1 className="game-title">KNIGHTMARE</h1>
+        </header>
+      )}
+      
+      <main className="game-main" style={{ display: gameState.loading ? 'none' : 'flex' }}>
+        <div className="game-canvas-container">
+          <canvas 
+            ref={canvasRef}
+            className="game-canvas"
+            width={800}
+            height={600}
+          />
+        </div>
+        
+        <aside className="game-ui">
+          <PlayerStats player={gameState.player} />
+          <GameControls 
+            onAction={(action) => gameEngineRef.current?.handleInput(action)}
+            message={gameState.ui.message}
+          />
+        </aside>
+      </main>
     </div>
   );
 };
